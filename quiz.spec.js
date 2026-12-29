@@ -67,6 +67,7 @@ test('one request per step, a win on three correct answers and a clean restart',
   for (const i of [1, 2, 3]) {
     await expect(page.getByText(`Round ${i} & <example>`, { exact: true })).toBeVisible()
     await select(page, `Answer ${i}`)
+    await expect(page.getByRole('status')).toHaveText(`Correct. The correct answer is Answer ${i}.`)
     if (i < 3) await select(page, 'Next Question')
   }
   await expect(page.getByText('You Won!')).toBeVisible()
@@ -87,6 +88,7 @@ test('retry a rejected category list and insufficient questions without a reload
   }
   await expect(page.locator('script[data-website-id]')).toHaveCount(0)
   await select(page, 'First')
+  await expect(page.getByRole('status')).toHaveText('Incorrect. The correct answer is Answer 1.')
   await expect(page.getByText('3 to win')).toBeVisible()
   await select(page, 'Change Category')
   await expect(page.getByRole('button', { name: 'General Knowledge' })).toBeVisible()

@@ -6,7 +6,8 @@
 
   let { question, nextQuestion, activeQuestion } = $props()
 
-  let isAnswered = $state(false)
+  let isCorrect = $state(null)
+  const isAnswered = $derived(isCorrect !== null)
   const allAnswers = $derived.by(() => {
     const choices = question.incorrect_answers.map(answer => ({ answer, correct: false }))
     choices.push({ answer: question.correct_answer, correct: true })
@@ -24,7 +25,8 @@
   })
 
   function checkAnswer(correct) {
-    isAnswered = true
+    if (isAnswered) return
+    isCorrect = correct
     if (correct) {
       score.update((val) => val + 1)
       if ($score === $victory + 1) track('Quiz won')
@@ -89,6 +91,14 @@
 
 
 
+  .feedback {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+  }
+
   .correct {
     background: var(--green);
     border-color: transparent;
@@ -126,6 +136,11 @@
         {decode(answer.answer)}
       </button>
     {/each}
+  </div>
+  <div role="status" class="feedback">
+    {#if isAnswered}
+      {isCorrect ? 'Correct.' : 'Incorrect.'} The correct answer is {decode(question.correct_answer)}.
+    {/if}
   </div>
   <button class="{isAnswered ? 'visible' : 'hidden'}" onclick={nextQuestion}>
     Next Question
