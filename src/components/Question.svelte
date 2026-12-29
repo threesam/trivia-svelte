@@ -1,6 +1,7 @@
 <script>
   import { decode } from 'html-entities'
   import { onMount } from 'svelte'
+  import { track } from '../utils/analytics.js'
   import { score, victory } from '../utils/store.js'
 
   let { question, nextQuestion, activeQuestion } = $props()
@@ -19,14 +20,14 @@
   })
 
   onMount(() => {
-    if (activeQuestion === 0) window.umami?.track?.('Quiz started')
+    if (activeQuestion === 0) track('Quiz started')
   })
 
   function checkAnswer(correct) {
     isAnswered = true
     if (correct) {
       score.update((val) => val + 1)
-      if ($score === $victory + 1) window.umami?.track?.('Quiz won')
+      if ($score === $victory + 1) track('Quiz won')
     }
   }
 </script>

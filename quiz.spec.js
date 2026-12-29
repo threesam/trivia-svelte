@@ -9,11 +9,24 @@ const quiz = {
   }))
 }
 
-async function openMenu(page, baseURL, failOnce = false) {
+const demo = 'https://trivia-art.threesam.com'
+
+async function openMenu(page, baseURL, { failOnce = false, tracker } = {}) {
   const calls = { categories: 0, quiz: 0 }
-  await page.route('**/*', route => {
+  await page.route('**/*', async route => {
     const url = new URL(route.request().url())
     if (url.origin === baseURL) return route.continue()
+    if (tracker && url.origin === demo) {
+      const response = await route.fetch({ url: baseURL + url.pathname + url.search })
+      return route.fulfill({ response })
+    }
+    if (tracker && url.href === 'https://analytics.sixtom.com/script.js') {
+      await tracker
+      return route.fulfill({
+        contentType: 'application/javascript',
+        body: 'window.quizEvents = []; window.umami = { track: name => window.quizEvents.push(name) }'
+      })
+    }
     if (url.hostname !== 'opentdb.com') return route.abort()
     const headers = { 'access-control-allow-origin': '*' }
     if (url.pathname === '/api_category.php') {
@@ -26,7 +39,7 @@ async function openMenu(page, baseURL, failOnce = false) {
     const json = failOnce && calls.quiz === 1 ? { results: [] } : quiz
     return route.fulfill({ json, headers })
   })
-  await page.goto('/')
+  await page.goto(tracker ? demo : '/', { waitUntil: 'domcontentloaded' })
   await expect(page.getByRole('button', { name: 'Choose Category' })).toBeVisible()
   return calls
 }
@@ -46,12 +59,8 @@ async function checkArt(page, count) {
 }
 
 test('one request per step, a win on three correct answers and a clean restart', async ({ page, baseURL }) => {
-  await page.addInitScript(() => {
-    window.events = []
-    window.umami = { track: name => window.events.push(name) }
-  })
-  const calls = await openMenu(page, baseURL)
-  await expect(page.locator('script[data-website-id]')).toHaveCount(0)
+  const tracker = Promise.withResolvers()
+  const calls = await openMenu(page, baseURL, { tracker: tracker.promise })
   await checkArt(page, 1)
   await select(page, 'Choose Category')
   await select(page, 'General Knowledge')
@@ -62,18 +71,21 @@ test('one request per step, a win on three correct answers and a clean restart',
   }
   await expect(page.getByText('You Won!')).toBeVisible()
   await checkArt(page, 2)
+  tracker.resolve()
+  await expect.poll(() => page.evaluate(() => window.quizEvents)).toEqual(['Quiz started', 'Quiz won'])
   await select(page, 'Start Over')
   await expect(page.getByRole('button', { name: 'Choose Category' })).toBeVisible()
   await checkArt(page, 1)
   expect(calls).toEqual({ categories: 1, quiz: 1 })
-  expect(await page.evaluate(() => window.events)).toEqual(['Quiz started', 'Quiz won'])
+  expect(await page.evaluate(() => window.quizEvents)).toEqual(['Quiz started', 'Quiz won'])
 })
 
 test('retry a rejected category list and insufficient questions without a reload', async ({ page, baseURL }) => {
-  const calls = await openMenu(page, baseURL, true)
+  const calls = await openMenu(page, baseURL, { failOnce: true })
   for (const action of ['Choose Category', 'Retry categories', 'General Knowledge', 'Retry questions']) {
     await select(page, action)
   }
+  await expect(page.locator('script[data-website-id]')).toHaveCount(0)
   await select(page, 'First')
   await expect(page.getByText('3 to win')).toBeVisible()
   await select(page, 'Change Category')
