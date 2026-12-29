@@ -1,5 +1,6 @@
 <script>
   import { onMount } from 'svelte'
+  import { advance } from './particles.js'
 
   let { victory = false } = $props()
   let canvas
@@ -37,11 +38,8 @@
       context.fillRect(0, 0, width, height)
       const reach = Math.max(width, height) / 7
       context.lineWidth = 2
+      advance(points, width, height, elapsed)
       for (const [i, point] of points.entries()) {
-        point.x += point.dx * elapsed
-        point.y += point.dy * elapsed
-        if (point.x < 0 || point.x > width) point.dx *= -1
-        if (point.y < 0 || point.y > height) point.dy *= -1
         if (!victory) {
           context.fillStyle = `rgba(76, ${point.green}, 4, ${100 / 255})`
           context.font = `${point.size}px sans-serif`

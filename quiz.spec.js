@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test'
+import { advance } from './src/components/particles.js'
 
 const categories = { trivia_categories: [{ id: 9, name: 'General Knowledge' }] }
 const quiz = {
@@ -108,4 +109,17 @@ test('artwork follows motion preferences and viewport changes', async ({ page, b
   await expect.poll(async () => (await image()) !== still).toBe(true)
   await page.setViewportSize({ width: 414, height: 762 })
   await expect.poll(() => canvas.evaluate(c => [c.width, c.height])).toEqual([414, 762])
+})
+
+test('particles bounce inward after a slow frame followed by a fast frame', () => {
+  const points = [
+    { x: 9.9, y: 0.1, dx: 0.5, dy: -0.5 },
+    { x: 0.1, y: 9.9, dx: -0.5, dy: 0.5 }
+  ]
+  advance(points, 10, 10, 2)
+  advance(points, 10, 10, 0.5)
+  expect(points).toEqual([
+    { x: 9.75, y: 0.25, dx: -0.5, dy: 0.5 },
+    { x: 0.25, y: 9.75, dx: 0.5, dy: -0.5 }
+  ])
 })
