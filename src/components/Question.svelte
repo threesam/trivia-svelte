@@ -1,36 +1,23 @@
 <script>
+  import { decode } from 'html-entities'
   import { score } from '../utils/store.js'
 
-  export let question, nextQuestion, activeQuestion
+  let { question, nextQuestion, activeQuestion } = $props()
 
-  let isCorrect
-  let isAnswered = false
-  let answers = question.incorrect_answers.map((answer) => {
-    return {
-      answer,
-      correct: false,
-      background: 'transparent',
-      color: 'transparent'
+  let isAnswered = $state(false)
+  const allAnswers = $derived.by(() => {
+    const choices = question.incorrect_answers.map(answer => ({ answer, correct: false }))
+    choices.push({ answer: question.correct_answer, correct: true })
+    for (let i = choices.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1))
+      const temp = choices[i]
+      choices[i] = choices[j]
+      choices[j] = temp
     }
+    return choices
   })
-  let allAnswers = [
-    ...answers,
-    {
-      answer: question.correct_answer,
-      correct: true,
-      background: 'var(--green)',
-      color: 'white'
-    },
-  ]
-  shuffle(allAnswers)
-
-  function shuffle(array) {
-    // make array between -0.5 and 0.5, randomizing hack for sort
-    array.sort(() => Math.random() - 0.5)
-  }
 
   function checkAnswer(correct) {
-    isCorrect = correct
     isAnswered = true
     if (correct) {
       score.update((val) => val + 1)
@@ -95,6 +82,17 @@
 
 
 
+  .correct {
+    background: var(--green);
+    border-color: transparent;
+  }
+
+  .incorrect {
+    background: transparent;
+    border-color: transparent;
+    color: transparent;
+  }
+
   .visible {
     visibility: visible;
     border: 0.125rem solid transparent;
@@ -111,18 +109,18 @@
 </style>
 
 <article>
-  <p><span>{activeQuestion + 1}</span><em>{@html question.question}</em></p>
+  <p><span>{activeQuestion + 1}</span><em>{decode(question.question)}</em></p>
   <div class="buttons">
     {#each allAnswers as answer}
       <button
         disabled={isAnswered}
-        style={isAnswered ? `background: ${answer.background}; border-color: transparent; color: ${answer.color}` : ''}
-        on:click={() => checkAnswer(answer.correct)}>
-        {@html answer.answer}
+        class={{ correct: isAnswered && answer.correct, incorrect: isAnswered && !answer.correct }}
+        onclick={() => checkAnswer(answer.correct)}>
+        {decode(answer.answer)}
       </button>
     {/each}
   </div>
-  <button class="{isAnswered ? 'visible' : 'hidden'}" on:click={nextQuestion}>
+  <button class="{isAnswered ? 'visible' : 'hidden'}" onclick={nextQuestion}>
     Next Question
   </button>
 </article>

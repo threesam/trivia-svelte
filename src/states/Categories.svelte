@@ -1,28 +1,22 @@
 <script>
-  import { onMount } from 'svelte'
-  import { fade, slide } from 'svelte/transition'
+  import { fade } from 'svelte/transition'
 
   // components
   import Loading from '../components/Loading.svelte'
   import Category from '../components/Category.svelte'
 
-  let categories = []
-
-  onMount(() => getCategories())
+  let categories = $state(getCategories())
 
   async function getCategories() {
-    const res = await fetch('https://opentdb.com/api_category.php')
-    const data = await res.json()
-    // prevent duplicates
-    const uniqueCategories = [...new Set(data.trivia_categories)]
-    uniqueCategories.forEach((category) => {
-      if (category.name.includes(':')) {
-        category.name = category.name.split(': ')[1]
-      }
-      categories.push(category)
-    })
-    categories.sort((a, b) => a - b)
-    return categories
+    const response = await fetch('https://opentdb.com/api_category.php')
+    if (!response.ok) throw new Error('Categories unavailable')
+    const data = await response.json()
+    if (!Array.isArray(data.trivia_categories) || !data.trivia_categories.length ||
+        !data.trivia_categories.every(choice =>
+          Number.isInteger(choice?.id) && typeof choice.name === 'string' && choice.name.trim())) {
+      throw new Error('No categories')
+    }
+    return data.trivia_categories
   }
 </script>
 
@@ -49,13 +43,16 @@
 
 <h1 in:fade={{duration: 500}}>Categories</h1>
 <section>
-  {#await getCategories()}
+  {#await categories}
     <Loading />
-  {:then categories}
+  {:then choices}
     <ul>
-      {#each categories as {id, name}, i}
-        <Category {id} {i}>{name}</Category>
+      {#each choices as {id, name}, i}
+        <Category {id} {i}>{name.replace(/^[^:]+: /, '')}</Category>
       {/each}
     </ul>
+  {:catch}
+    <p role="alert">Categories couldn’t load. Wait a moment and try again.</p>
+    <button onclick={() => categories = getCategories()}>Retry categories</button>
   {/await}
 </section>

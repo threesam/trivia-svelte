@@ -1,7 +1,8 @@
 <script>
   import { fly, fade } from 'svelte/transition'
-  import P5Canvas from './P5Canvas.svelte'
-  import sketch from '../sketches/sketch-victory.js'
+  import Artwork from './Artwork.svelte'
+
+  let { children } = $props()
 </script>
 
 <style>
@@ -28,7 +29,7 @@
 
 <div class="modal-bg" transition:fade>
   <div class="modal" transition:fly={{ y: 200 }}>
-    <slot />
+    {@render children()}
   </div>
-  <P5Canvas id="p5-home" {sketch} />
+  <Artwork victory />
 </div>

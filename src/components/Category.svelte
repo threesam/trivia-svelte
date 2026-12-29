@@ -1,5 +1,5 @@
 <script>
-  export let id, i = 0
+  let { id, i = 0, children } = $props()
   import { activeCategory, showCategories, showQuiz } from '../utils/store'
 
   import {fly} from 'svelte/transition'
@@ -25,7 +25,7 @@
 </style>
 
 <li in:fly={{delay: i * 50 +500, y: 25}}>
-  <button {id} on:click={updateActive}>
-    <slot />
+  <button {id} onclick={updateActive}>
+    {@render children()}
   </button>
 </li>
