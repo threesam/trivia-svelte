@@ -86,16 +86,13 @@
   {:then data}
     {#if activeQuestion >= data.results.length}
       <p role="status">No questions left. Choose a different category to play again.</p>
-    {/if}
-    {#each data.results as question, index}
-      {#if index === activeQuestion}
-        <div
-          in:blur={{ duration: 1000 }}
-          class="fade-wrapper">
-          <Question {nextQuestion} {question} {activeQuestion}/>
+    {:else}
+      {#key activeQuestion}
+        <div in:blur={{ duration: 1000 }}>
+          <Question {nextQuestion} question={data.results[activeQuestion]} {activeQuestion} />
         </div>
-      {/if}
-    {/each}
+      {/key}
+    {/if}
   {:catch}
     <p role="alert">Questions couldn’t load. Wait a moment and try again.</p>
     <button class="retry" onclick={() => quiz = getQuiz()}>Retry questions</button>
