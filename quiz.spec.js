@@ -46,7 +46,12 @@ async function checkArt(page, count) {
 }
 
 test('one request per step, a win on three correct answers and a clean restart', async ({ page, baseURL }) => {
+  await page.addInitScript(() => {
+    window.events = []
+    window.umami = { track: name => window.events.push(name) }
+  })
   const calls = await openMenu(page, baseURL)
+  await expect(page.locator('script[data-website-id]')).toHaveCount(0)
   await checkArt(page, 1)
   await select(page, 'Choose Category')
   await select(page, 'General Knowledge')
@@ -61,6 +66,7 @@ test('one request per step, a win on three correct answers and a clean restart',
   await expect(page.getByRole('button', { name: 'Choose Category' })).toBeVisible()
   await checkArt(page, 1)
   expect(calls).toEqual({ categories: 1, quiz: 1 })
+  expect(await page.evaluate(() => window.events)).toEqual(['Quiz started', 'Quiz won'])
 })
 
 test('retry a rejected category list and insufficient questions without a reload', async ({ page, baseURL }) => {

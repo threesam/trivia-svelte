@@ -1,6 +1,7 @@
 <script>
   import { decode } from 'html-entities'
-  import { score } from '../utils/store.js'
+  import { onMount } from 'svelte'
+  import { score, victory } from '../utils/store.js'
 
   let { question, nextQuestion, activeQuestion } = $props()
 
@@ -17,10 +18,15 @@
     return choices
   })
 
+  onMount(() => {
+    if (activeQuestion === 0) window.umami?.track?.('Quiz started')
+  })
+
   function checkAnswer(correct) {
     isAnswered = true
     if (correct) {
       score.update((val) => val + 1)
+      if ($score === $victory + 1) window.umami?.track?.('Quiz won')
     }
   }
 </script>
