@@ -4,8 +4,7 @@
   import Quiz from './states/Quiz.svelte'
   import Categories from './states/Categories.svelte'
   import Menu from './states/Menu.svelte'
-  import P5Canvas from './components/P5Canvas.svelte'
-  import sketch from './sketches/sketch-bg'
+  import Artwork from './components/Artwork.svelte'
 
   import { showQuiz, showCategories, showMenu } from './utils/store.js'
 
@@ -44,7 +43,7 @@
   }
 </style>
 
-<P5Canvas id="bg" {sketch} />
+<Artwork />
 <main>
   {#if $showMenu}
     <Menu />

@@ -1,5 +1,4 @@
 <script>
-  import { onMount } from 'svelte'
   import { blur } from 'svelte/transition'
 
   // components
@@ -11,15 +10,21 @@
   // store
   import { score, activeCategory, showQuiz, showCategories, showMenu, victory } from '../utils/store.js'
 
-  let activeQuestion = 0
-  let isModalOpen = false
+  let activeQuestion = $state(0)
 
-  onMount(getQuiz)
+  let quiz = $state(getQuiz())
 
   async function getQuiz() {
     const url = `https://opentdb.com/api.php?amount=20&category=${$activeCategory}&type=multiple`
     const res = await fetch(url)
+    if (!res.ok) throw new Error('Quiz unavailable')
     const data = await res.json()
+    if (!Array.isArray(data.results) || data.results.length <= $victory ||
+        !data.results.every(q => typeof q?.question === 'string' &&
+          typeof q.correct_answer === 'string' && Array.isArray(q.incorrect_answers) &&
+          q.incorrect_answers.length === 3 && q.incorrect_answers.every(a => typeof a === 'string'))) {
+      throw new Error('Questions unavailable')
+    }
     return data
   }
 
@@ -28,7 +33,6 @@
   }
 
   function resetQuiz() {
-    isModalOpen = false
     score.set(0)
     activeQuestion = 0
     $showQuiz = false
@@ -41,13 +45,11 @@
     $showCategories = true
   }
 
-  // reactive statement
-  $: if ($score > $victory) {
-    isModalOpen = true
-  }
 </script>
 
 <style>
+  button.retry { position: static; transform: none; }
+
   button {
     position: absolute;
     bottom: 0;
@@ -79,26 +81,29 @@
 
 <Dashboard />
 <section>
-  {#await getQuiz()}
+  {#await quiz}
     <Loading />
   {:then data}
-    {#each data.results as question, index}
-      {#if index === activeQuestion}
-        <div
-          in:blur={{ duration: 1000 }}
-          class="fade-wrapper">
-          <Question {nextQuestion} {question} {activeQuestion}/>
+    {#if activeQuestion >= data.results.length}
+      <p role="status">No questions left. Choose a different category to play again.</p>
+    {:else}
+      {#key activeQuestion}
+        <div in:blur={{ duration: 1000 }}>
+          <Question {nextQuestion} question={data.results[activeQuestion]} {activeQuestion} />
         </div>
-      {/if}
-    {/each}
+      {/key}
+    {/if}
+  {:catch}
+    <p role="alert">Questions couldn’t load. Wait a moment and try again.</p>
+    <button class="retry" onclick={() => quiz = getQuiz()}>Retry questions</button>
   {/await}
 </section>
-<button on:click={getCategories}>Change Category</button>
+<button onclick={getCategories}>Change Category</button>
 
 <!-- MODAL -->
-{#if isModalOpen}
+{#if $score > $victory}
   <Modal>
     <h2>You Won!</h2>
-    <button on:click={resetQuiz}>Start Over</button>
+    <button onclick={resetQuiz}>Start Over</button>
   </Modal>
 {/if}

@@ -41,5 +41,5 @@
 <section in:blur={{duration: 1000}} out:scale={{duration:500}}>
   <h1>TriviArt</h1>
   <p>..do you dare play?</p>
-  <button on:click={() => begin()}>Choose Category</button>
+  <button onclick={() => begin()}>Choose Category</button>
 </section>
